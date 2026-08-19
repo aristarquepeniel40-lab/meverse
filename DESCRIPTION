@@ -1,0 +1,35 @@
+Package: meverse
+Title: Ecosysteme complet MEverse pour le suivi-evaluation (M&E)
+Version: 0.0.0.9000
+Authors@R: person("Aristarque Peniel", "Segue", email = "vous@example.com", role = c("aut", "cre"))
+Description: Meta-package installant et chargeant en une seule commande
+    l'ecosysteme MEverse complet : mecore (modele de domaine), medata
+    (import/nettoyage), meindicator (calcul d'indicateurs), mecheck
+    (controle qualite), mereport (generation de rapports), et mesdg
+    (registre d'indicateurs ODD). 'library(meverse)' attache les six
+    packages d'un coup, sur le meme principe que le package tidyverse
+    pour l'ecosysteme tidyverse.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 8.0.0
+Depends:
+    R (>= 4.1.0),
+    mecore,
+    medata,
+    meindicator,
+    mecheck,
+    mereport,
+    mesdg
+Suggests:
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3
+Remotes:
+    aristarquepeniel40-lab/mecore,
+    aristarquepeniel40-lab/medata,
+    aristarquepeniel40-lab/meindicator,
+    aristarquepeniel40-lab/mecheck,
+    aristarquepeniel40-lab/mereport,
+    aristarquepeniel40-lab/mesdg
+Collate:
+    'zzz.R'

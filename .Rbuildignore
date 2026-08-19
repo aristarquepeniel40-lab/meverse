@@ -1,0 +1,9 @@
+^walking_skeleton\.R$
+^GUIDE_MEVERSE\.md$
+^.*\.Rproj$
+^\.Rproj\.user$
+^LICENSE\.md$
+^_pkgdown\.yml$
+^\.github$
+^[0-9A-F]{8}$
+^shared$
