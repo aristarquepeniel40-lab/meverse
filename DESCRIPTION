@@ -1,6 +1,6 @@
 Package: meverse
 Title: Ecosysteme complet MEverse pour le suivi-evaluation (M&E)
-Version: 0.0.0.9000
+Version: 1.0.0
 Authors@R: person("Aristarque Peniel", "Segue", email = "vous@example.com", role = c("aut", "cre"))
 Description: Meta-package installant et chargeant en une seule commande
     l'ecosysteme MEverse complet : mecore (modele de domaine), medata
@@ -15,12 +15,12 @@ Roxygen: list(markdown = TRUE)
 RoxygenNote: 8.0.0
 Depends:
     R (>= 4.1.0),
-    mecore,
-    medata,
-    meindicator,
-    mecheck,
-    mereport,
-    mesdg
+    mecore (>= 1.0.0),
+    medata (>= 1.0.0),
+    meindicator (>= 1.0.0),
+    mecheck (>= 1.0.0),
+    mereport (>= 1.0.0),
+    mesdg (>= 1.0.0)
 Suggests:
     testthat (>= 3.0.0)
 Config/testthat/edition: 3
