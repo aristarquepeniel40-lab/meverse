@@ -1,0 +1,36 @@
+url: https://aristarquepeniel40-lab.github.io/meverse/
+
+template:
+  bootstrap: 5
+
+home:
+  title: "meverse : Meta-package : l'ecosysteme MEverse complet"
+  links:
+  - text: Ecosysteme MEverse (ARCHITECTURE.md)
+    href: https://github.com/aristarquepeniel40-lab/mecore/blob/master/ARCHITECTURE.md
+  - text: Voir tous les packages MEverse
+    href: https://github.com/aristarquepeniel40-lab/meverse
+
+navbar:
+  structure:
+    left: [intro, reference, articles, news]
+    right: [search, github, ecosystem]
+  components:
+    ecosystem:
+      text: "Ecosysteme MEverse"
+      menu:
+      - text: "mecore"
+        href: https://aristarquepeniel40-lab.github.io/mecore/
+      - text: "medata"
+        href: https://aristarquepeniel40-lab.github.io/medata/
+      - text: "meindicator"
+        href: https://aristarquepeniel40-lab.github.io/meindicator/
+      - text: "mecheck"
+        href: https://aristarquepeniel40-lab.github.io/mecheck/
+      - text: "mereport"
+        href: https://aristarquepeniel40-lab.github.io/mereport/
+      - text: "mesdg"
+        href: https://aristarquepeniel40-lab.github.io/mesdg/
+    github:
+      icon: fab fa-github
+      href: https://github.com/aristarquepeniel40-lab/meverse
