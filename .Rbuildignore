@@ -7,3 +7,5 @@
 ^\.github$
 ^[0-9A-F]{8}$
 ^shared$
+^doc$
+^Meta$

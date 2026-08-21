@@ -1,0 +1,226 @@
+---
+title: "Introduction a MEverse"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Introduction a MEverse}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+## Pourquoi MEverse ?
+
+MEverse est un ecosysteme de packages R pour le suivi-evaluation (M&E),
+inspire de l'architecture du tidyverse : plutot qu'un package unique
+qui fait tout, chaque etape du travail M&E a son propre package,
+avec une responsabilite claire :
+
+| Etape | Package |
+|---|---|
+| Modele de donnees | `mecore` |
+| Import et nettoyage | `medata` |
+| Calcul d'indicateurs | `meindicator` |
+| Controle qualite | `mecheck` |
+| Generation de rapports | `mereport` |
+| Registre ODD | `mesdg` |
+
+Ce tutoriel parcourt le pipeline complet, de l'import d'un fichier
+brut jusqu'a un rapport final, sur un exemple realiste : une enquete
+aupres d'exploitants agricoles.
+
+```{r setup}
+library(meverse)
+```
+
+Un seul `library(meverse)` suffit : les six packages sont attaches
+d'un coup.
+
+## 1. Decrire le projet (`mecore`)
+
+Avant meme d'avoir des donnees, un projet M&E a une identite : nom,
+organisation porteuse, pays, bailleur, responsable, dates, objectifs.
+C'est le role de `me_metadata()` :
+
+```{r metadata}
+meta <- me_metadata(
+  project_name = "Suivi des exploitants agricoles",
+  organization = "Ministere de l'Agriculture",
+  country      = "Benin",
+  donor        = "Banque mondiale",
+  manager      = "A. Segue",
+  start_date   = as.Date("2026-01-01"),
+  end_date     = as.Date("2026-12-31"),
+  version      = "1.0",
+  description  = "Suivi des pratiques et revenus de 200 exploitants",
+  objectives   = "Ameliorer les rendements et l'acces aux services financiers",
+  sdgs         = c("1.2.1", "2.3.1")
+)
+meta@project_name
+```
+
+## 2. Importer les donnees (`medata`)
+
+`medata` importe un CSV ou un Excel, avec validation de schema
+optionnelle. Ici, un petit jeu de donnees simule pour l'exemple :
+
+```{r import}
+chemin_csv <- tempfile(fileext = ".csv")
+writeLines(c(
+  "age,region,sexe,rendement,revenu,acces_credit",
+  "34,Zou,Homme,1800,450000,Oui",
+  "41,Zou,Femme,1200,280000,Non",
+  "29,Borgou,Homme,2400,610000,Oui",
+  "52,Borgou,Femme,900,190000,Oui",
+  "38,Atacora,Homme,1600,390000,Non",
+  "45,Atacora,Femme,1350,310000,Non"
+), chemin_csv)
+
+d <- import_csv(chemin_csv, name = "exploitants", metadata = meta)
+nrow(d@data)
+```
+
+### Verifier la qualite des donnees
+
+`quality_report()` ne modifie jamais les donnees -- il se contente de
+les observer :
+
+```{r quality}
+qr <- quality_report(d)
+qr@summary
+```
+
+Aucune valeur manquante ici. Si `qr` en avait signale, on pourrait
+utiliser `clean_missing(d, strategy = "flag")` pour un simple constat,
+ou `strategy = "drop_rows"` pour agir.
+
+## 3. Construire le projet
+
+```{r project}
+p <- me_project(
+  name       = "Suivi des exploitants agricoles",
+  metadata   = meta,
+  datasets   = list(d),
+  indicators = list(),
+  logframe   = NULL
+)
+```
+
+## 4. Calculer des indicateurs (`meindicator`)
+
+Une **recette** decrit un indicateur sans encore le calculer : quel
+dataset, quelle formule, quelle unite.
+
+```{r indicators}
+recettes <- list(
+  me_indicator_recipe(
+    dataset_name = "exploitants", label = "Rendement moyen",
+    formula = ~ round(mean(rendement), 1), unit = "kg/ha"
+  ),
+  me_indicator_recipe(
+    dataset_name = "exploitants", label = "Revenu annuel moyen",
+    formula = ~ round(mean(revenu), 0), unit = "FCFA"
+  )
+)
+
+p <- p |> compute_indicators(recipes = recettes)
+
+for (i in p@indicators) cat(i@label, "=", i@value, i@unit, "\n")
+```
+
+### Desagreger par groupe
+
+Une moyenne globale peut cacher des ecarts reels. `group_by` calcule
+**un indicateur par modalite** plutot qu'une seule valeur :
+
+```{r disaggregation}
+recette_desagregee <- list(
+  me_indicator_recipe(
+    dataset_name = "exploitants", label = "Taux acces credit",
+    formula = ~ round(mean(acces_credit == "Oui") * 100, 1), unit = "%",
+    group_by = "sexe"
+  )
+)
+
+p <- p |> compute_indicators(recipes = recette_desagregee)
+
+# Les 2 derniers indicateurs sont les valeurs desagregees par sexe
+for (i in tail(p@indicators, 2)) cat(i@label, "=", i@value, i@unit, "\n")
+```
+
+L'ecart entre hommes et femmes n'aurait jamais ete visible avec un
+seul indicateur global.
+
+## 5. Controler la coherence du projet (`mecheck`)
+
+`run_checks()` verifie les relations **entre** les objets d'un projet
+(pas juste un dataset isole) : coherence des dates, unicite des
+labels, indicateurs bien rattaches a un dataset existant, cadre
+logique complet le cas echeant.
+
+```{r check}
+rapport_qualite <- run_checks(p)
+rapport_qualite@results[, c("rule", "status")]
+me_describe(rapport_qualite)
+```
+
+`run_checks()` ne leve jamais d'erreur -- meme si plusieurs regles
+echouent a la fois, on obtient un constat complet plutot qu'un arret
+a la premiere anomalie. `has_failures(rapport_qualite)` donne une
+reponse rapide utilisable en pipeline.
+
+## 6. Generer un rapport (`mereport`)
+
+```{r report}
+chemin_rapport <- tempfile(fileext = ".md")
+
+p |> generate_report(
+  path = chemin_rapport,
+  narrative = "Premiere synthese des pratiques et revenus des exploitants suivis.",
+  check = TRUE
+)
+
+cat(readLines(chemin_rapport), sep = "\n")
+```
+
+Avec `check = TRUE`, le rapport integre directement la section
+controle qualite de `mecheck`. Avec `block_on_failure = TRUE` en plus,
+`generate_report()` refuserait meme de produire le fichier si une
+regle echouait -- utile pour empecher la publication d'un rapport sur
+des donnees incoherentes.
+
+## 7. Les indicateurs ODD officiels (`mesdg`)
+
+Plutot que d'inventer ses propres definitions d'indicateurs, `mesdg`
+expose le registre officiel des Nations Unies (190 indicateurs,
+objectifs 1 a 12 integraux) :
+
+```{r sdg}
+search_sdg_indicators("poverty")[, c("code", "label_en")]
+```
+
+`sdg_indicator()` construit directement un indicateur MEverse a partir
+d'un code ODD, sans repasser par `me_indicator_recipe` :
+
+```{r sdg-indicator}
+ind_odd <- sdg_indicator(
+  "1.2.1", datasets = list(d),
+  formula = ~ round(mean(revenu < 300000) * 100, 1),
+  value = 40, unit = "%"
+)
+ind_odd@label
+```
+
+## Pour aller plus loin
+
+* `ARCHITECTURE.md` (dans le depot `mecore`) documente en detail
+  chaque decision de conception et l'historique complet du projet.
+* Chaque package a son propre `README.md` avec des exemples cibles.
+* `mecore::export_logframe_xlsx()` / `import_logframe_xlsx()` /
+  `attach_indicator()` permettent d'echanger un cadre logique avec les
+  gabarits Excel habituels des bailleurs.
