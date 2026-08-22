@@ -7,7 +7,7 @@
 ## Citation
 
 Source:
-[`DESCRIPTION`](https://github.com/aristarquepeniel40-lab/meverse/blob/master/DESCRIPTION)
+[`DESCRIPTION`](https://github.com/aristarquepeniel40-lab/meverse/blob/v1.0.0/DESCRIPTION)
 
 Segue A (2026). *meverse: Ecosysteme complet MEverse pour le
 suivi-evaluation (M&E)*. R package version 1.0.0,

@@ -245,7 +245,7 @@ cat(readLines(chemin_rapport), sep = "\n")
 #> Premiere synthese des pratiques et revenus des exploitants suivis.
 #> 
 #> ---
-#> _Genere le 2026-08-21T17:26:34+0000 avec mecore 1.0.0 -- 1 dataset(s) source(s)._
+#> _Genere le 2026-08-22T00:26:40+0000 avec mecore 1.0.0 -- 1 dataset(s) source(s)._
 ```
 
 Avec `check = TRUE`, le rapport integre directement la section controle
